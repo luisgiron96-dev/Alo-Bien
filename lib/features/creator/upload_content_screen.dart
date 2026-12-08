@@ -1,12 +1,50 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:image/image.dart' as img;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/supabase_config.dart';
 import '../../core/theme.dart';
 import '../../models/content_item.dart';
+
+/// Imagen para la notificación push: 1024x512 (2:1), recortada al centro y en
+/// JPG liviano (~100-200 KB), para que Android siempre pueda descargarla y
+/// mostrarla completa. Se ejecuta en segundo plano (compute).
+Uint8List? makePushImage(String path) {
+  try {
+    final decoded = img.decodeImage(File(path).readAsBytesSync());
+    if (decoded == null) return null;
+    final src = img.bakeOrientation(decoded);
+    const w = 1024, h = 512;
+    final scale = (w / src.width) > (h / src.height)
+        ? w / src.width
+        : h / src.height;
+    final resized = img.copyResize(
+      src,
+      width: (src.width * scale).ceil(),
+      height: (src.height * scale).ceil(),
+      interpolation: img.Interpolation.average,
+    );
+    final cropped = img.copyCrop(
+      resized,
+      x: ((resized.width - w) / 2).floor(),
+      y: ((resized.height - h) / 2).floor(),
+      width: w,
+      height: h,
+    );
+    // Fondo blanco por si la imagen (PNG/WebP) tiene transparencia.
+    final canvas = img.Image(width: w, height: h);
+    img.fill(canvas, color: img.ColorRgb8(255, 255, 255));
+    img.compositeImage(canvas, cropped);
+    return Uint8List.fromList(img.encodeJpg(canvas, quality: 80));
+  } catch (_) {
+    return null;
+  }
+}
 
 class UploadContentScreen extends StatefulWidget {
   const UploadContentScreen({super.key});
@@ -121,7 +159,11 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
   Future<void> _cleanup(String? media, String? cover) async {
     try {
       if (media != null) await db.storage.from('media').remove([media]);
-      if (cover != null) await db.storage.from('covers').remove([cover]);
+      if (cover != null) {
+        await db.storage
+            .from('covers')
+            .remove([cover, 'push/$cover.jpg']);
+      }
     } catch (_) {}
   }
 
@@ -165,6 +207,19 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
                   contentType: _mime[_ext(coverSource.name)], upsert: false),
             );
         uploadedCover = coverPath;
+
+        // Imagen optimizada para la notificación push (si falla, se publica igual).
+        try {
+          final push = await compute(makePushImage, coverSource.path!);
+          if (push != null) {
+            await db.storage.from('covers').uploadBinary(
+                  'push/$coverPath.jpg',
+                  push,
+                  fileOptions: const FileOptions(
+                      contentType: 'image/jpeg', upsert: false),
+                );
+          }
+        } catch (_) {}
       }
 
       // Solo un creador puede insertar (lo impone la base de datos).

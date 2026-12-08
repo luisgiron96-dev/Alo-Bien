@@ -109,7 +109,9 @@ class _CreatorDashboardScreenState extends State<CreatorDashboardScreen> {
         await db.storage.from('media').remove([item.filePath!]);
       }
       if (item.coverPath != null && item.coverPath!.isNotEmpty) {
-        await db.storage.from('covers').remove([item.coverPath!]);
+        await db.storage
+            .from('covers')
+            .remove([item.coverPath!, 'push/${item.coverPath!}.jpg']);
       }
     } catch (_) {}
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme.dart';
@@ -96,6 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       if (_register) {
         final res = await AuthService.signUp(email, pass, _name.text.trim());
+        if (res.session != null) TextInput.finishAutofillContext();
         if (res.session == null && mounted) {
           setState(() {
             _register = false;
@@ -105,6 +107,8 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       } else {
         await AuthService.signIn(email, pass);
+        // Android ofrece guardar el correo y la contraseña para la próxima vez.
+        TextInput.finishAutofillContext();
       }
     } on AuthException catch (e) {
       if (mounted) {
@@ -164,99 +168,113 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 7),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                    colors: [AloColors.bg, AloColors.lavender]),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                _register ? 'CREAR CUENTA' : 'INICIAR SESIÓN',
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.2),
+                      child: AutofillGroup(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Center(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 7),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(colors: [
+                                    AloColors.bg,
+                                    AloColors.lavender
+                                  ]),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  _register ? 'CREAR CUENTA' : 'INICIAR SESIÓN',
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.2),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 20),
-                          if (_register) ...[
+                            const SizedBox(height: 20),
+                            if (_register) ...[
+                              TextField(
+                                controller: _name,
+                                autofillHints: const [AutofillHints.name],
+                                textInputAction: TextInputAction.next,
+                                textCapitalization: TextCapitalization.words,
+                                decoration: const InputDecoration(
+                                    labelText: 'Nombre',
+                                    border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 14),
+                            ],
                             TextField(
-                              controller: _name,
-                              textCapitalization: TextCapitalization.words,
+                              controller: _email,
+                              autofillHints: const [AutofillHints.email],
+                              textInputAction: TextInputAction.next,
+                              keyboardType: TextInputType.emailAddress,
+                              autocorrect: false,
                               decoration: const InputDecoration(
-                                  labelText: 'Nombre',
+                                  labelText: 'Correo electrónico',
                                   border: OutlineInputBorder()),
                             ),
                             const SizedBox(height: 14),
-                          ],
-                          TextField(
-                            controller: _email,
-                            keyboardType: TextInputType.emailAddress,
-                            autocorrect: false,
-                            decoration: const InputDecoration(
-                                labelText: 'Correo electrónico',
-                                border: OutlineInputBorder()),
-                          ),
-                          const SizedBox(height: 14),
-                          TextField(
-                            controller: _pass,
-                            obscureText: _hide,
-                            onSubmitted: (_) => _submit(),
-                            decoration: InputDecoration(
-                              labelText: 'Contraseña',
-                              border: const OutlineInputBorder(),
-                              suffixIcon: IconButton(
-                                icon: Icon(_hide
-                                    ? Icons.visibility_off
-                                    : Icons.visibility),
-                                onPressed: () => setState(() => _hide = !_hide),
+                            TextField(
+                              controller: _pass,
+                              autofillHints: [
+                                _register
+                                    ? AutofillHints.newPassword
+                                    : AutofillHints.password
+                              ],
+                              obscureText: _hide,
+                              onSubmitted: (_) => _submit(),
+                              decoration: InputDecoration(
+                                labelText: 'Contraseña',
+                                border: const OutlineInputBorder(),
+                                suffixIcon: IconButton(
+                                  icon: Icon(_hide
+                                      ? Icons.visibility_off
+                                      : Icons.visibility),
+                                  onPressed: () =>
+                                      setState(() => _hide = !_hide),
+                                ),
                               ),
                             ),
-                          ),
-                          if (_msg != null) ...[
-                            const SizedBox(height: 14),
-                            Text(
-                              _msg!,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  color: _isError
-                                      ? Colors.red.shade700
-                                      : Colors.green.shade700,
-                                  fontSize: 13),
+                            if (_msg != null) ...[
+                              const SizedBox(height: 14),
+                              Text(
+                                _msg!,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: _isError
+                                        ? Colors.red.shade700
+                                        : Colors.green.shade700,
+                                    fontSize: 13),
+                              ),
+                            ],
+                            const SizedBox(height: 20),
+                            _GradientButton(
+                              label: _register ? 'CREAR CUENTA' : 'ENTRAR',
+                              loading: _loading,
+                              onTap: _loading ? null : _submit,
+                            ),
+                            if (!_register)
+                              TextButton(
+                                onPressed: _loading ? null : _forgot,
+                                child: const Text('¿Olvidaste tu contraseña?'),
+                              ),
+                            const SizedBox(height: 4),
+                            TextButton(
+                              onPressed: _loading
+                                  ? null
+                                  : () => setState(() {
+                                        _register = !_register;
+                                        _msg = null;
+                                      }),
+                              child: Text(_register
+                                  ? 'Ya tengo cuenta'
+                                  : 'Crear una cuenta'),
                             ),
                           ],
-                          const SizedBox(height: 20),
-                          _GradientButton(
-                            label: _register ? 'CREAR CUENTA' : 'ENTRAR',
-                            loading: _loading,
-                            onTap: _loading ? null : _submit,
-                          ),
-                          if (!_register)
-                            TextButton(
-                              onPressed: _loading ? null : _forgot,
-                              child: const Text('¿Olvidaste tu contraseña?'),
-                            ),
-                          const SizedBox(height: 4),
-                          TextButton(
-                            onPressed: _loading
-                                ? null
-                                : () => setState(() {
-                                      _register = !_register;
-                                      _msg = null;
-                                    }),
-                            child: Text(_register
-                                ? 'Ya tengo cuenta'
-                                : 'Crear una cuenta'),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

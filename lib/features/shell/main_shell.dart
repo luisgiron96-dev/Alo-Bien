@@ -118,6 +118,8 @@ class _MainShellState extends State<MainShell> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(text),
+        persist: false,
+        duration: const Duration(seconds: 4),
         action: PushService.instance.hasTarget(m)
             ? SnackBarAction(
                 label: 'Ver',

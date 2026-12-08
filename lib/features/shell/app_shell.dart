@@ -100,6 +100,8 @@ class _AppShellState extends State<AppShell> {
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
         content: Text(text),
+        persist: false,
+        duration: const Duration(seconds: 4),
         action: link == null
             ? null
             : SnackBarAction(label: 'VER', onPressed: () => _openUri(link)),
