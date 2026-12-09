@@ -13,10 +13,12 @@ import '../../core/theme.dart';
 import '../../models/content_item.dart';
 import '../../services/content_repository.dart';
 import '../../widgets/alo_logo.dart';
+import '../../widgets/banner_carousel.dart';
 import '../../widgets/content_card.dart';
 import '../../widgets/content_detail_sheet.dart';
 import '../../widgets/cover_image.dart';
 import '../../widgets/section_header.dart';
+import '../../widgets/social_banner.dart';
 import '../profile/web_page_screen.dart';
 import 'content_list_screen.dart';
 
@@ -128,7 +130,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ContentSection.pdf,
         ];
         final rows = <(String, List<ContentItem>)>[
-          for (final sec in rowSections) (sec.title, of(sec)),
+          for (final sec in rowSections)
+            (sec.title, of(sec).where((i) => !_esBanner(i)).toList()),
+          ('Banners', items.where((i) => _esBanner(i)).toList()),
         ].where((r) => r.$2.isNotEmpty).toList();
 
         return ListView(
@@ -136,7 +140,7 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: EdgeInsets.zero,
           children: [
             if (hero != null) _Hero(item: hero),
-            const _BrandBanner(),
+            const BannerCarousel(),
             SectionHeader(
               title: 'Contenido destacado',
               moreLabel: 'Ver más',
@@ -187,6 +191,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               _ContentRow(items: r.$2),
             ],
+            const SizedBox(height: 8),
+            const SocialBanner(),
             const SizedBox(height: 24),
           ],
         );
@@ -196,6 +202,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ---------------------------------------------------------------- Hero
+
+/// Los banners se publican como imagenes con la categoria Banners.
+bool _esBanner(ContentItem i) =>
+    (i.category ?? '').trim().toLowerCase() == 'banners';
 
 class _Hero extends StatelessWidget {
   final ContentItem item;

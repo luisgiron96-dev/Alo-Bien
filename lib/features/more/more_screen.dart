@@ -62,6 +62,13 @@ class MoreScreen extends StatelessWidget {
         ),
         const _Header('ALO BIEN'),
         _Tile(
+          icon: Icons.language_rounded,
+          title: 'ALO BIEN plataforma',
+          subtitle: 'Visita alobienplataforma.com',
+          onTap: () => _web(context,
+              const Section('ALO BIEN plataforma', Icons.language_rounded, '/')),
+        ),
+        _Tile(
           icon: Icons.play_circle_rounded,
           title: 'Contenido del sitio',
           subtitle: 'Panel exclusivo de la plataforma',

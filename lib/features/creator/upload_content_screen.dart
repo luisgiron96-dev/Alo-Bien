@@ -80,6 +80,7 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
   final _category = TextEditingController();
   final _artist = TextEditingController();
   final _price = TextEditingController();
+  final _link = TextEditingController();
 
   ContentSection _section = ContentSection.destacado;
   ContentType _type = ContentType.video;
@@ -98,6 +99,7 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
     _category.dispose();
     _artist.dispose();
     _price.dispose();
+    _link.dispose();
     super.dispose();
   }
 
@@ -172,8 +174,17 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
       setState(() => _error = 'Escribe un título.');
       return;
     }
-    if (_file == null || _file!.path == null) {
-      setState(() => _error = 'Elige el archivo principal.');
+    final link = _type == ContentType.video ? _link.text.trim() : '';
+    if (link.isNotEmpty) {
+      final u = Uri.tryParse(link);
+      if (u == null || u.scheme != 'https' || u.host.isEmpty) {
+        setState(() => _error = 'El link debe empezar por https://');
+        return;
+      }
+    } else if (_file == null || _file!.path == null) {
+      setState(() => _error = _type == ContentType.video
+          ? 'Elige un archivo o pega un link.'
+          : 'Elige el archivo principal.');
       return;
     }
     setState(() {
@@ -185,15 +196,19 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
     String? uploadedCover;
     try {
       final ts = DateTime.now().millisecondsSinceEpoch;
-      final main = _file!;
-      final mediaPath = '${_type.name}/${ts}_${_safe(main.name)}';
-      await db.storage.from('media').upload(
-            mediaPath,
-            File(main.path!),
-            fileOptions: FileOptions(
-                contentType: _mime[_ext(main.name)], upsert: false),
-          );
-      uploadedMedia = mediaPath;
+      // Con link no se sube nada a 'media': se guarda la dirección.
+      final main = link.isEmpty ? _file : null;
+      var mediaPath = link;
+      if (main != null) {
+        mediaPath = '${_type.name}/${ts}_${_safe(main.name)}';
+        await db.storage.from('media').upload(
+              mediaPath,
+              File(main.path!),
+              fileOptions: FileOptions(
+                  contentType: _mime[_ext(main.name)], upsert: false),
+            );
+        uploadedMedia = mediaPath;
+      }
 
       // Portada: la elegida, o la misma imagen si el contenido es una imagen.
       final coverSource = _cover ?? (_type == ContentType.image ? main : null);
@@ -314,6 +329,18 @@ class _UploadContentScreenState extends State<UploadContentScreen> {
                   ? 'Elegir archivo ($exts)'
                   : '${_file!.name} • ${_mb(_fileBytes)} MB'),
             ),
+            if (_type == ContentType.video) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: _link,
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                    labelText: 'O pega un link (YouTube, Vimeo, Drive...)',
+                    helperText: 'Para videos largos. Si hay link, no se sube el archivo.',
+                    border: OutlineInputBorder()),
+              ),
+            ],
             const SizedBox(height: 10),
             OutlinedButton.icon(
               onPressed: _pickCover,

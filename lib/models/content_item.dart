@@ -10,7 +10,7 @@ enum ContentSection {
   destacado('destacado', 'Contenido destacado', Icons.star_rounded),
   producto('productos', 'Productos', Icons.shopping_bag_rounded),
   novedades('novedades', 'Novedades', Icons.fiber_new_rounded),
-  video('videos', 'Videos', Icons.play_circle_rounded),
+  video('videos', 'Promo Video', Icons.play_circle_rounded),
   musica('musica', 'Música', Icons.music_note_rounded),
   imagen('imagenes', 'Imágenes y galerías', Icons.image_rounded),
   pdf('pdf', 'Documentos PDF', Icons.picture_as_pdf_rounded);
@@ -137,6 +137,9 @@ class ContentItem {
           : DateTime.parse(m['published_at'] as String).toLocal(),
     );
   }
+
+  /// El video es un enlace externo (no un archivo guardado en Supabase).
+  bool get isLink => filePath?.startsWith('https://') ?? false;
 
   bool get isNew =>
       publishedAt != null &&

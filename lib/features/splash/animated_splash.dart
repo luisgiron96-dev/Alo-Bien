@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -179,11 +180,19 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                             ],
                           ).createShader(r);
                         },
-                        child: Image.asset(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 14, end: 0),
+                          duration: const Duration(milliseconds: 1100),
+                          curve: Curves.easeOut,
+                          builder: (_, s, child) => ImageFiltered(
+                              imageFilter: ImageFilter.blur(sigmaX: s, sigmaY: s),
+                              child: child),
+                          child: Image.asset(
                           'assets/images/logo.png',
                           width: logoW,
                           fit: BoxFit.contain,
                           filterQuality: FilterQuality.high,
+                        ),
                         ),
                       ),
                     ),

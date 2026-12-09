@@ -7,6 +7,8 @@ import '../../models/content_item.dart';
 import '../../widgets/content_detail_sheet.dart';
 import '../../widgets/cover_image.dart';
 import 'upload_content_screen.dart';
+import 'banners_screen.dart';
+import 'edit_content_screen.dart';
 
 class CreatorDashboardScreen extends StatefulWidget {
   const CreatorDashboardScreen({super.key});
@@ -52,6 +54,16 @@ class _CreatorDashboardScreenState extends State<CreatorDashboardScreen> {
     if (ok == true) {
       await _refresh();
       _toast('Publicación guardada.');
+    }
+  }
+
+  Future<void> _edit(ContentItem item) async {
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => EditContentScreen(item: item)),
+    );
+    if (ok == true) {
+      await _refresh();
+      _toast('Cambios guardados.');
     }
   }
 
@@ -154,6 +166,13 @@ class _CreatorDashboardScreenState extends State<CreatorDashboardScreen> {
                     minimumSize: const Size.fromHeight(48),
                     backgroundColor: AloColors.violet),
               ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const BannersScreen())),
+                icon: const Icon(Icons.view_carousel_rounded),
+                label: const Text('Administrar banners'),
+              ),
               const SizedBox(height: 14),
               Row(children: [
                 _Stat(label: 'Total', value: items.length),
@@ -191,19 +210,20 @@ class _CreatorDashboardScreenState extends State<CreatorDashboardScreen> {
                     _StatusChip(published: item.status == 'published'),
                     PopupMenuButton<String>(
                       onSelected: (v) {
-                        if (v == 'toggle') {
-                          _setStatus(item, item.status != 'published');
+                        if (v == 'edit') {
+                          _edit(item);
+                        } else if (v == 'publish') {
+                          _setStatus(item, true);
                         } else if (v == 'delete') {
                           _delete(item);
                         }
                       },
                       itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'toggle',
-                          child: Text(item.status == 'published'
-                              ? 'Despublicar'
-                              : 'Publicar'),
-                        ),
+                        const PopupMenuItem(
+                            value: 'edit', child: Text('Editar')),
+                        if (item.status != 'published')
+                          const PopupMenuItem(
+                              value: 'publish', child: Text('Publicar')),
                         const PopupMenuItem(
                             value: 'delete', child: Text('Eliminar')),
                       ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../models/content_item.dart';
 import 'content_card.dart';
+import 'likes_comments.dart';
 import 'media_preview.dart';
 
 void showContentDetail(BuildContext context, ContentItem item) {
@@ -18,6 +19,7 @@ void showContentDetail(BuildContext context, ContentItem item) {
       maxChildSize: 0.95,
       builder: (ctx, controller) => ListView(
         controller: controller,
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
         children: [
           ClipRRect(
             borderRadius:
@@ -56,6 +58,7 @@ void showContentDetail(BuildContext context, ContentItem item) {
                       : item.description!,
                   style: const TextStyle(height: 1.5, color: Colors.white70),
                 ),
+                LikesComments(contentId: item.id),
               ],
             ),
           ),
